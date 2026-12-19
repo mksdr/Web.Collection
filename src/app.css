@@ -1,0 +1,39 @@
+@layer reset, tokens, base;
+
+@layer reset {
+	:where(body, h1, h2, h3, h4, h5, h6, p) {
+		margin: 0;
+	}
+
+	:where(button, input, select, textarea) {
+		font: inherit;
+	}
+}
+
+@layer tokens {
+	:root {
+		--font-body: system-ui, sans-serif;
+		--line-height-body: 1.5;
+		--space-block: 1rem;
+	}
+}
+
+@layer base {
+	body {
+		font-family: var(--font-body);
+		line-height: var(--line-height-body);
+	}
+
+	:where(h1, h2, h3, h4, h5, h6) {
+		line-height: 1.2;
+	}
+
+	:where(p) {
+		margin-block-start: var(--space-block);
+	}
+
+	:where(img, video) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+}

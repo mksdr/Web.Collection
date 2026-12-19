@@ -1,0 +1,16 @@
+{
+	"extends": "$app/tsconfig",
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }],
+	"compilerOptions": {
+		"strict": true,
+		"types": ["$app/types", "node"]
+	},
+	"include": [
+		"src",
+		"scripts/**/*.mjs",
+		"vite.config.ts",
+		"prettier.config.js",
+		"eslint.config.js",
+		"playwright.config.ts"
+	]
+}

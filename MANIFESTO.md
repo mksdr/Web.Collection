@@ -1,0 +1,6 @@
+- Client-side first: 모든 기능을 가능한 한 브라우저에서 처리
+- Privacy by design: 사용자의 입력 데이터를 수집하지 않음
+- Local-first: 필요한 경우에만 브라우저 내부에 데이터 저장
+- Minimal dependencies: Browser Native API를 적극 활용
+- Static deployment: 별도의 백엔드 없이 운영
+- Progressive enhancement: 필요해질 때만 PWA, WebAssembly, 백엔드 등을 추가
