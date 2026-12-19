@@ -1,39 +1,119 @@
 @layer reset, tokens, base;
 
 @layer reset {
-	:where(body, h1, h2, h3, h4, h5, h6, p) {
+	:where(body, h1, h2, h3, h4, h5, h6, p, ul, ol, fieldset) {
 		margin: 0;
+	}
+
+	:where(fieldset) {
+		padding: 0;
+		border: 0;
 	}
 
 	:where(button, input, select, textarea) {
 		font: inherit;
 	}
+
+	:where(body, header, main, section, article, ul, li, fieldset, a, button) {
+		box-sizing: border-box;
+	}
 }
 
 @layer tokens {
 	:root {
-		--font-body: system-ui, sans-serif;
-		--line-height-body: 1.5;
-		--space-block: 1rem;
+		color-scheme: light dark;
+
+		&:has(> head > meta[name='color-scheme'][content='dark']) {
+			color-scheme: dark;
+		}
+
+		&:has(> head > meta[name='color-scheme'][content='light']) {
+			color-scheme: light;
+		}
+
+		--font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+		--line-height-body: 1.6;
+		--line-height-heading: 1.25;
+
+		--color-bg-light: #ffffff;
+		--color-bg-dark: #121418;
+		--color-surface-light: #f4f6f8;
+		--color-surface-dark: #1b1f26;
+		--color-text-light: #181a1f;
+		--color-text-dark: #eef1f6;
+		--color-text-muted-light: #4b5262;
+		--color-text-muted-dark: #adb6c6;
+		--color-border-light: #707887;
+		--color-border-dark: #6c7585;
+		--color-accent-light: #0b57d0;
+		--color-accent-dark: #7cacf8;
+		--color-accent-contrast-light: #ffffff;
+		--color-accent-contrast-dark: #0d1526;
+
+		--color-bg: light-dark(var(--color-bg-light), var(--color-bg-dark));
+		--color-surface: light-dark(var(--color-surface-light), var(--color-surface-dark));
+		--color-text: light-dark(var(--color-text-light), var(--color-text-dark));
+		--color-text-muted: light-dark(var(--color-text-muted-light), var(--color-text-muted-dark));
+		--color-border: light-dark(var(--color-border-light), var(--color-border-dark));
+		--color-accent: light-dark(var(--color-accent-light), var(--color-accent-dark));
+		--color-accent-contrast: light-dark(
+			var(--color-accent-contrast-light),
+			var(--color-accent-contrast-dark)
+		);
+
+		--space-xs: 0.25rem;
+		--space-sm: 0.5rem;
+		--space-md: 1rem;
+		--space-lg: 1.5rem;
+		--space-block: var(--space-md);
+
+		--radius-sm: 0.375rem;
+		--radius-md: 0.75rem;
+		--content-max-inline: 60rem;
 	}
 }
 
 @layer base {
 	body {
+		min-block-size: 100dvb;
+		background-color: var(--color-bg);
+		color: var(--color-text);
 		font-family: var(--font-body);
 		line-height: var(--line-height-body);
 	}
 
 	:where(h1, h2, h3, h4, h5, h6) {
-		line-height: 1.2;
+		line-height: var(--line-height-heading);
 	}
 
 	:where(p) {
 		margin-block-start: var(--space-block);
 	}
 
+	:where(a:any-link) {
+		color: var(--color-accent);
+		text-underline-offset: 0.2em;
+	}
+
+	:where(a:any-link, button, input, select, textarea):focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
 	:where(img, video) {
 		max-inline-size: 100%;
 		block-size: auto;
+	}
+
+	.visually-hidden:where(:not(:focus-within, :active)) {
+		position: absolute !important;
+		clip-path: inset(50%) !important;
+		overflow: hidden !important;
+		inline-size: 1px !important;
+		block-size: 1px !important;
+		margin: -1px !important;
+		padding: 0 !important;
+		border: 0 !important;
+		white-space: nowrap !important;
 	}
 }
