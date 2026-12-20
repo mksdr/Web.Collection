@@ -1,12 +1,21 @@
 import { expect, test } from '@playwright/test';
 
-test('renders Korean home catalog with empty state', async ({ page }) => {
+test('renders Korean home catalog with QR generator card and navigates to /qr', async ({
+	page
+}) => {
 	await page.goto('/');
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
 	await expect(page).toHaveTitle('Web.Collection');
 	await expect(page.getByRole('heading', { level: 1, name: '도구 모음' })).toBeVisible();
-	await expect(page.getByText('아직 등록된 도구가 없습니다.')).toBeVisible();
+
+	const qrCard = page.getByRole('link', { name: /QR 코드 생성기/ });
+	await expect(qrCard).toBeVisible();
+	await qrCard.click();
+
+	await expect(page).toHaveURL('/qr');
+	await expect(page).toHaveTitle('QR 코드 생성기 | Web.Collection');
+	await expect(page.getByRole('heading', { level: 1, name: 'QR 코드 생성기' })).toBeVisible();
 });
 
 test('supports 3-state theme switcher with persistence across reloads', async ({ page }) => {

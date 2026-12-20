@@ -19,12 +19,12 @@
 		<ul class="tool-grid" role="list">
 			{#each tools as tool (tool.slug)}
 				<li>
-					<a class="tool-card-link" href={resolve(tool.path)}>
-						<article class="tool-card">
-							<h2>{tool.title}</h2>
-							<p>{tool.description}</p>
-						</article>
-					</a>
+					<article class="tool-card">
+						<h2>
+							<a class="tool-card-link" href={resolve(tool.path)}>{tool.title}</a>
+						</h2>
+						<p>{tool.description}</p>
+					</article>
 				</li>
 			{/each}
 		</ul>
@@ -55,15 +55,8 @@
 		list-style: none;
 	}
 
-	.tool-card-link {
-		display: block;
-		block-size: 100%;
-		color: inherit;
-		text-decoration: none;
-		border-radius: var(--radius-md);
-	}
-
 	.tool-card {
+		position: relative;
 		container-type: inline-size;
 		block-size: 100%;
 		padding-block: var(--space-md);
@@ -73,8 +66,28 @@
 		background-color: var(--color-surface);
 	}
 
-	.tool-card-link:hover .tool-card {
+	.tool-card:has(.tool-card-link:hover) {
 		border-color: var(--color-accent);
+	}
+
+	.tool-card:has(.tool-card-link:focus-visible) {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.tool-card-link {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.tool-card-link:focus-visible {
+		outline: none;
+	}
+
+	.tool-card-link::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 	}
 
 	.tool-card h2 {

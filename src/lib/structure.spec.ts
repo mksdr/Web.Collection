@@ -6,6 +6,7 @@ import {
 	buildCatalog,
 	extractToolSlugFromRouteId,
 	isValidToolSlug,
+	tools,
 	type ToolMetaModule
 } from './catalog';
 
@@ -266,6 +267,9 @@ describe('repository horizontal-expansion invariants', () => {
 		}
 
 		expect(violations).toEqual([]);
+		expect(tools.map((tool) => tool.slug).sort()).toEqual(
+			toolDirs.map((entry) => entry.name).sort()
+		);
 	});
 
 	it('forbids direct imports between sibling tool directories', () => {

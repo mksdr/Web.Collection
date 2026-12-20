@@ -65,7 +65,7 @@ export function buildCatalog(modules: Record<string, ToolMetaModule>): readonly 
 	return entries;
 }
 
-const metaModules = import.meta.glob<ToolMetaModule>('../routes/(tools)/*/meta.ts', {
+const metaModules = import.meta.glob<ToolMetaModule>('../routes/[(]tools[)]/*/meta.ts', {
 	eager: true
 });
 
