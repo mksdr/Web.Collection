@@ -39,6 +39,17 @@ describe('payload builders', () => {
 		).toBe('');
 	});
 
+	it('preserves leading and trailing spaces around an escaped SSID', () => {
+		expect(
+			buildWifiPayload({
+				ssid: '  Office;5G  ',
+				encryption: 'nopass',
+				password: '',
+				hidden: false
+			})
+		).toBe('WIFI:T:nopass;S:  Office\\;5G  ;;');
+	});
+
 	it('builds vCard 3.0 payload omitting empty fields and escaping special characters', () => {
 		expect(escapeVCardValue('A;B,C\\D\nE')).toBe('A\\;B\\,C\\\\D\\nE');
 

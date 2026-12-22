@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	evaluateBackgroundPixelsContrast,
-	evaluateColorContrast,
-	getContrastRatio,
-	parseHexColor
-} from './contrast';
+import { evaluateColorContrast, getContrastRatio, parseHexColor } from './contrast';
 
 describe('contrast analyzer', () => {
 	it('parses 3-digit and 6-digit hex strings', () => {
@@ -29,23 +24,5 @@ describe('contrast analyzer', () => {
 		expect(inverted.status).toBe('inverted');
 		expect(inverted.isInverted).toBe(true);
 		expect(inverted.isLowContrast).toBe(false);
-	});
-
-	it('evaluates effective contrast against sampled RGBA background pixels', () => {
-		const size = 24;
-		const brightBuffer = new Uint8ClampedArray(size * size * 4);
-		brightBuffer.fill(245);
-		const brightResult = evaluateBackgroundPixelsContrast('#111111', brightBuffer, size, size);
-		expect(brightResult.status).toBe('ok');
-
-		const darkBuffer = new Uint8ClampedArray(size * size * 4);
-		for (let i = 0; i < darkBuffer.length; i += 4) {
-			darkBuffer[i] = 40;
-			darkBuffer[i + 1] = 40;
-			darkBuffer[i + 2] = 40;
-			darkBuffer[i + 3] = 255;
-		}
-		const darkResult = evaluateBackgroundPixelsContrast('#111111', darkBuffer, size, size);
-		expect(darkResult.status).toBe('low-contrast');
 	});
 });

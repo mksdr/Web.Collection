@@ -2,6 +2,7 @@ import type { ModuleRole, QrEncodeResult } from './qr-encoder';
 
 export const QUIET_ZONE_MODULES = 4;
 export const PREVIEW_CANVAS_SIZE = 512;
+const BACKGROUND_FRAME_FRACTION = 1 / 16;
 
 export type ExportPngSize = 512 | 1024 | 2048;
 
@@ -124,17 +125,22 @@ function computeCoverRect(
 	};
 }
 
+function computeQrLayout(size: number, qrSize: number, hasBackgroundImage: boolean) {
+	const frame = hasBackgroundImage ? Math.floor(size * BACKGROUND_FRAME_FRACTION) : 0;
+	const protectedSize = size - frame * 2;
+	const moduleSize = protectedSize / (qrSize + QUIET_ZONE_MODULES * 2);
+	const symbolStart = frame + QUIET_ZONE_MODULES * moduleSize;
+	return { frame, protectedSize, moduleSize, symbolStart };
+}
+
 function computeLogoLayout(
 	canvasSize: number,
-	qrSize: number,
+	symbolSize: number,
 	logoScale: number,
 	logoWidth: number,
 	logoHeight: number
 ) {
-	const totalModules = qrSize + QUIET_ZONE_MODULES * 2;
-	const moduleSize = canvasSize / totalModules;
-	const symbolPx = qrSize * moduleSize;
-	const logoBox = symbolPx * logoScale;
+	const logoBox = symbolSize * logoScale;
 	const padding = Math.max(4, Math.round(logoBox * 0.14));
 	const badgeSize = logoBox + padding * 2;
 	const badgeX = (canvasSize - badgeSize) / 2;
@@ -177,7 +183,6 @@ function drawBackgroundLayer(
 export interface CanvasRenderOptions {
 	size?: number;
 	showOverlay?: boolean;
-	captureBackgroundPixels?: boolean;
 }
 
 export function renderQrToCanvas(
@@ -185,35 +190,39 @@ export function renderQrToCanvas(
 	qr: QrEncodeResult,
 	design: QrRenderDesign,
 	options: CanvasRenderOptions = {}
-): ImageData | null {
+): void {
 	const size = options.size ?? PREVIEW_CANVAS_SIZE;
 	if (canvas.width !== size) canvas.width = size;
 	if (canvas.height !== size) canvas.height = size;
 
 	const ctx = canvas.getContext('2d', { willReadFrequently: true });
-	if (!ctx) return null;
+	if (!ctx) return;
 
+	const hasBackgroundImage = Boolean(design.backgroundImage?.element);
+	const { frame, protectedSize, moduleSize, symbolStart } = computeQrLayout(
+		size,
+		qr.size,
+		hasBackgroundImage
+	);
 	ctx.clearRect(0, 0, size, size);
 	drawBackgroundLayer(ctx, size, design);
 
-	const backgroundPixels =
-		options.captureBackgroundPixels && design.backgroundImage?.element
-			? ctx.getImageData(0, 0, size, size)
-			: null;
-
-	const totalModules = qr.size + QUIET_ZONE_MODULES * 2;
-	const moduleSize = size / totalModules;
+	if (hasBackgroundImage) {
+		// Cover the symbol and its four-module quiet zone after filtering the photo.
+		ctx.fillStyle = design.backgroundColor;
+		ctx.fillRect(frame, frame, protectedSize, protectedSize);
+	}
 
 	// Draw QR modules with snapped integer edges to avoid hairline gaps
 	ctx.fillStyle = design.foregroundColor;
 	for (let r = 0; r < qr.size; r += 1) {
-		const y0 = Math.floor((QUIET_ZONE_MODULES + r) * moduleSize);
-		const y1 = Math.floor((QUIET_ZONE_MODULES + r + 1) * moduleSize);
+		const y0 = Math.floor(symbolStart + r * moduleSize);
+		const y1 = Math.floor(symbolStart + (r + 1) * moduleSize);
 		const h = Math.max(1, y1 - y0);
 		for (let c = 0; c < qr.size; c += 1) {
 			if (!qr.modules[r][c]) continue;
-			const x0 = Math.floor((QUIET_ZONE_MODULES + c) * moduleSize);
-			const x1 = Math.floor((QUIET_ZONE_MODULES + c + 1) * moduleSize);
+			const x0 = Math.floor(symbolStart + c * moduleSize);
+			const x1 = Math.floor(symbolStart + (c + 1) * moduleSize);
 			ctx.fillRect(x0, y0, Math.max(1, x1 - x0), h);
 		}
 	}
@@ -221,7 +230,13 @@ export function renderQrToCanvas(
 	// Draw center logo with solid background padding badge
 	const logo = design.logoImage;
 	if (logo?.element) {
-		const layout = computeLogoLayout(size, qr.size, design.logoScale, logo.width, logo.height);
+		const layout = computeLogoLayout(
+			size,
+			qr.size * moduleSize,
+			design.logoScale,
+			logo.width,
+			logo.height
+		);
 		ctx.save();
 		ctx.fillStyle = design.backgroundColor;
 		ctx.beginPath();
@@ -240,20 +255,18 @@ export function renderQrToCanvas(
 	// Optional structure overlay (preview-only)
 	if (options.showOverlay) {
 		for (let r = 0; r < qr.size; r += 1) {
-			const y0 = Math.floor((QUIET_ZONE_MODULES + r) * moduleSize);
-			const y1 = Math.floor((QUIET_ZONE_MODULES + r + 1) * moduleSize);
+			const y0 = Math.floor(symbolStart + r * moduleSize);
+			const y1 = Math.floor(symbolStart + (r + 1) * moduleSize);
 			const h = Math.max(1, y1 - y0);
 			for (let c = 0; c < qr.size; c += 1) {
-				const x0 = Math.floor((QUIET_ZONE_MODULES + c) * moduleSize);
-				const x1 = Math.floor((QUIET_ZONE_MODULES + c + 1) * moduleSize);
+				const x0 = Math.floor(symbolStart + c * moduleSize);
+				const x1 = Math.floor(symbolStart + (c + 1) * moduleSize);
 				const group = OVERLAY_BY_KEY[roleToOverlayGroup(qr.roles[r][c])];
 				ctx.fillStyle = group.fill;
 				ctx.fillRect(x0, y0, Math.max(1, x1 - x0), h);
 			}
 		}
 	}
-
-	return backgroundPixels;
 }
 
 function escapeXmlAttr(value: string): string {
@@ -269,12 +282,16 @@ function formatNum(value: number): string {
 }
 
 export function buildQrSvg(qr: QrEncodeResult, design: QrRenderDesign, exportSize = 1024): string {
-	const totalModules = qr.size + QUIET_ZONE_MODULES * 2;
-	const moduleSize = exportSize / totalModules;
+	const { frame, protectedSize, moduleSize, symbolStart } = computeQrLayout(
+		exportSize,
+		qr.size,
+		design.backgroundImage !== null
+	);
+	const backgroundFill = escapeXmlAttr(design.backgroundColor);
 
 	const defs: string[] = [];
 	const layers: string[] = [
-		`<rect width="${exportSize}" height="${exportSize}" fill="${escapeXmlAttr(design.backgroundColor)}" />`
+		`<rect width="${exportSize}" height="${exportSize}" fill="${backgroundFill}" />`
 	];
 
 	if (design.backgroundImage) {
@@ -301,14 +318,15 @@ export function buildQrSvg(qr: QrEncodeResult, design: QrRenderDesign, exportSiz
 			filterAttr = ' filter="url(#qr-bg-filter)"';
 		}
 		layers.push(
-			`<g clip-path="url(#qr-bg-clip)"><image href="${escapeXmlAttr(design.backgroundImage.dataUrl)}" x="${-pad}" y="${-pad}" width="${exportSize + pad * 2}" height="${exportSize + pad * 2}" preserveAspectRatio="xMidYMid slice"${filterAttr} /></g>`
+			`<g clip-path="url(#qr-bg-clip)"><image href="${escapeXmlAttr(design.backgroundImage.dataUrl)}" x="${-pad}" y="${-pad}" width="${exportSize + pad * 2}" height="${exportSize + pad * 2}" preserveAspectRatio="xMidYMid slice"${filterAttr} /></g>`,
+			`<rect x="${frame}" y="${frame}" width="${protectedSize}" height="${protectedSize}" fill="${backgroundFill}" />`
 		);
 	}
 
 	// Merge contiguous horizontal dark runs into a single compact path
 	const pathParts: string[] = [];
 	for (let r = 0; r < qr.size; r += 1) {
-		const y = (QUIET_ZONE_MODULES + r) * moduleSize;
+		const y = symbolStart + r * moduleSize;
 		let c = 0;
 		while (c < qr.size) {
 			if (!qr.modules[r][c]) {
@@ -319,7 +337,7 @@ export function buildQrSvg(qr: QrEncodeResult, design: QrRenderDesign, exportSiz
 			while (c < qr.size && qr.modules[r][c]) {
 				c += 1;
 			}
-			const x = (QUIET_ZONE_MODULES + start) * moduleSize;
+			const x = symbolStart + start * moduleSize;
 			const w = (c - start) * moduleSize;
 			pathParts.push(
 				`M${formatNum(x)} ${formatNum(y)}h${formatNum(w)}v${formatNum(moduleSize)}h-${formatNum(w)}z`
@@ -336,13 +354,13 @@ export function buildQrSvg(qr: QrEncodeResult, design: QrRenderDesign, exportSiz
 	if (design.logoImage) {
 		const layout = computeLogoLayout(
 			exportSize,
-			qr.size,
+			qr.size * moduleSize,
 			design.logoScale,
 			design.logoImage.width,
 			design.logoImage.height
 		);
 		layers.push(
-			`<rect x="${formatNum(layout.badgeX)}" y="${formatNum(layout.badgeY)}" width="${formatNum(layout.badgeSize)}" height="${formatNum(layout.badgeSize)}" rx="${formatNum(layout.badgeRadius)}" fill="${escapeXmlAttr(design.backgroundColor)}" />`
+			`<rect x="${formatNum(layout.badgeX)}" y="${formatNum(layout.badgeY)}" width="${formatNum(layout.badgeSize)}" height="${formatNum(layout.badgeSize)}" rx="${formatNum(layout.badgeRadius)}" fill="${backgroundFill}" />`
 		);
 		layers.push(
 			`<image href="${escapeXmlAttr(design.logoImage.dataUrl)}" x="${formatNum(layout.drawX)}" y="${formatNum(layout.drawY)}" width="${formatNum(layout.drawWidth)}" height="${formatNum(layout.drawHeight)}" preserveAspectRatio="xMidYMid meet" />`

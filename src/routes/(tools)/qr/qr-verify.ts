@@ -64,7 +64,7 @@ function buildResult(
 			status: 'fail',
 			engine,
 			decodedText: null,
-			message: '스캔 인식 실패 — 명암비, 배경 밝기, 로고 크기 또는 오류 정정 레벨을 조정해 보세요.'
+			message: '스캔 인식 실패 — 명암비, 로고 크기 또는 오류 정정 레벨을 조정해 보세요.'
 		};
 	}
 

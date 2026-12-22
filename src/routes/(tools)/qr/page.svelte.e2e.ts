@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { encodeQr } from './qr-encoder';
 
 const TINY_WHITE_SVG = Buffer.from(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#f5f5f5"/></svg>'
@@ -25,12 +28,12 @@ test('switches between Wi-Fi and vCard tabs and verifies decoded payloads in tec
 
 	// Wi-Fi tab
 	await page.getByRole('tab', { name: 'Wi-Fi' }).click();
-	await page.getByLabel(/네트워크 이름/).fill('StudioGuest');
+	await page.getByLabel(/네트워크 이름/).fill('  StudioGuest  ');
 	await page.getByLabel('비밀번호').fill('pass1234');
 	await expect(page.getByTestId('verify-badge')).toContainText('스캔 가능');
-	await expect(page.locator('pre.decoded-output')).toContainText(
-		'WIFI:T:WPA;S:StudioGuest;P:pass1234;;'
-	);
+	await expect
+		.poll(() => page.locator('pre.decoded-output').textContent())
+		.toBe('WIFI:T:WPA;S:  StudioGuest  ;P:pass1234;;');
 
 	// vCard tab
 	await page.getByRole('tab', { name: 'vCard' }).click();
@@ -103,4 +106,92 @@ test('supports mask selection, structure overlay, and PNG/SVG downloads', async 
 	await page.getByRole('button', { name: 'SVG 다운로드' }).click();
 	const svgDownload = await svgDownloadPromise;
 	expect(svgDownload.suggestedFilename()).toBe('qr.svg');
+});
+
+test('protects the symbol and four quiet-zone modules from a dark background in every output', async ({
+	page
+}) => {
+	const payload = 'https://example.com';
+	const modules = encodeQr(payload, { ecc: 'M' }).size;
+	const background = [255, 242, 209, 255];
+	const black = [0, 0, 0, 255];
+	await page.goto('/qr');
+	await page.addScriptTag({ path: fileURLToPath(import.meta.resolve('jsqr')) });
+	await page.getByLabel('URL 또는 텍스트').fill(payload);
+	await page.getByLabel('배경색 HEX 코드').fill('#fff2d1');
+	await page.getByLabel('배경 이미지 파일').setInputFiles({
+		name: 'black.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from(
+			'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#000"/></svg>'
+		)
+	});
+	await expect(page.getByText('선택됨: black.svg')).toBeVisible();
+	await expect(page.getByTestId('contrast-badge')).toContainText('명암비 양호');
+	await expect(page.getByTestId('verify-badge')).toContainText('검증 통과');
+
+	async function checkOutput(dataUrl?: string) {
+		const result = await page.evaluate(
+			async ({ dataUrl, modules }) => {
+				let canvas = document.querySelector<HTMLCanvasElement>('canvas.qr-canvas');
+				if (dataUrl) {
+					const image = new Image();
+					image.src = dataUrl;
+					await image.decode();
+					canvas = document.createElement('canvas');
+					canvas.width = image.naturalWidth;
+					canvas.height = image.naturalHeight;
+					canvas.getContext('2d')?.drawImage(image, 0, 0);
+				}
+				const context = canvas?.getContext('2d');
+				if (!canvas || !context) throw new Error('QR canvas is unavailable');
+
+				const size = canvas.width;
+				const { data } = context.getImageData(0, 0, size, size);
+				const pixel = (x: number, y: number) => {
+					const offset = (Math.floor(y) * size + Math.floor(x)) * 4;
+					return Array.from(data.slice(offset, offset + 4));
+				};
+				const frame = size / 16;
+				const moduleSize = (size - 2 * frame) / (modules + 8);
+				const middle = size / 2;
+				const quietZone = [0.5, 1.5, 2.5, 3.5].flatMap((module) => {
+					const near = frame + module * moduleSize;
+					const far = size - near;
+					return [pixel(near, middle), pixel(far, middle), pixel(middle, near), pixel(middle, far)];
+				});
+				const finderLight = frame + 5.5 * moduleSize;
+				const finderDark = frame + 4.5 * moduleSize;
+				const { jsQR } = window as Window & { jsQR?: typeof import('jsqr').default };
+				if (!jsQR) throw new Error('QR test decoder is unavailable');
+				return {
+					outerImage: pixel(frame / 2, middle),
+					quietZone,
+					lightModule: pixel(finderLight, finderLight),
+					darkModule: pixel(finderDark, finderDark),
+					decoded: jsQR(data, size, size)?.data
+				};
+			},
+			{ dataUrl, modules }
+		);
+		expect(result.outerImage).toEqual(black);
+		expect(result.quietZone).toEqual(Array.from({ length: 16 }, () => background));
+		expect(result.lightModule).toEqual(background);
+		expect(result.darkModule).toEqual(black);
+		expect(result.decoded).toBe(payload);
+	}
+
+	await test.step('preview', () => checkOutput());
+	for (const [format, mimeType] of [
+		['PNG', 'image/png'],
+		['SVG', 'image/svg+xml']
+	]) {
+		await test.step(format, async () => {
+			const pending = page.waitForEvent('download');
+			await page.getByRole('button', { name: `${format} 다운로드` }).click();
+			const download = await pending;
+			const encoded = await readFile(await download.path(), 'base64');
+			await checkOutput(`data:${mimeType};base64,${encoded}`);
+		});
+	}
 });

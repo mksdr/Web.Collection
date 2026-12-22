@@ -169,7 +169,7 @@
 				</div>
 			</div>
 		</div>
-		<p class="quiet-note">상하좌우 4모듈 Quiet Zone 여백이 항상 유지됩니다.</p>
+		<p class="quiet-note">배경색은 QR의 밝은 모듈과 상하좌우 4모듈 여백에 적용됩니다.</p>
 	</div>
 
 	<div class="control-group">
@@ -186,8 +186,10 @@
 				id={`${uid}-bg-file`}
 				type="file"
 				accept="image/*"
+				aria-describedby={`${uid}-bg-note`}
 				onchange={handleBgChange}
 			/>
+			<p class="helper-note" id={`${uid}-bg-note`}>배경 이미지는 4모듈 여백 바깥에 표시됩니다.</p>
 		</div>
 		{#if backgroundImage}
 			<p class="file-name">선택됨: {backgroundImage.name}</p>

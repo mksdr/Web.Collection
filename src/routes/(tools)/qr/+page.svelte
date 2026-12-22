@@ -4,11 +4,7 @@
 	import DesignControls from './DesignControls.svelte';
 	import PayloadTabs from './PayloadTabs.svelte';
 	import TechPanel from './TechPanel.svelte';
-	import {
-		evaluateBackgroundPixelsContrast,
-		evaluateColorContrast,
-		type ContrastAssessment
-	} from './contrast';
+	import { evaluateColorContrast } from './contrast';
 	import {
 		buildActivePayload,
 		type PayloadTab,
@@ -85,7 +81,6 @@
 
 	// Preview & verification state
 	let previewCanvas = $state<HTMLCanvasElement | null>(null);
-	let sampledContrast = $state<ContrastAssessment | null>(null);
 	let lastEngine: DecoderEngine | null = null;
 	let verification = $state<QrVerificationResult>({
 		status: 'idle',
@@ -123,28 +118,14 @@
 		logoScale
 	});
 
-	const baseContrast = $derived(evaluateColorContrast(foregroundColor, backgroundColor));
-	const contrast = $derived(backgroundImage && sampledContrast ? sampledContrast : baseContrast);
+	const contrast = $derived(evaluateColorContrast(foregroundColor, backgroundColor));
 
-	// Render preview canvas and sample blurred background contrast when a background image is active
 	$effect(() => {
-		if (!browser || !previewCanvas || !qr) {
-			sampledContrast = null;
-			return;
-		}
-		const bgPixels = renderQrToCanvas(previewCanvas, qr, design, {
+		if (!browser || !previewCanvas || !qr) return;
+		renderQrToCanvas(previewCanvas, qr, design, {
 			size: PREVIEW_CANVAS_SIZE,
-			showOverlay,
-			captureBackgroundPixels: design.backgroundImage !== null
+			showOverlay
 		});
-		sampledContrast = bgPixels
-			? evaluateBackgroundPixelsContrast(
-					design.foregroundColor,
-					bgPixels.data,
-					bgPixels.width,
-					bgPixels.height
-				)
-			: null;
 	});
 
 	// Automatically re-verify rendered pixels via browser decoder after generation
@@ -198,7 +179,6 @@
 
 	function handleBackgroundRemove() {
 		backgroundImage = null;
-		sampledContrast = null;
 		uploadError = null;
 	}
 

@@ -23,8 +23,8 @@ export function escapeWifiValue(value: string): string {
 }
 
 export function buildWifiPayload(input: WifiPayloadInput): string {
-	const ssid = input.ssid.trim();
-	if (!ssid) return '';
+	const { ssid } = input;
+	if (!ssid.trim()) return '';
 
 	const parts = [`WIFI:T:${input.encryption};`, `S:${escapeWifiValue(ssid)};`];
 	if (input.encryption !== 'nopass' && input.password.length > 0) {
