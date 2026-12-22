@@ -21,15 +21,18 @@
 
 <SiteHeader />
 
-<main class="tool-main">
+<main class="site-container page-main" id="main-content" tabindex="-1">
+	{#if currentTool}
+		<header class="tool-intro">
+			<h1>{currentTool.title}</h1>
+			<p class="page-description">{currentTool.description}</p>
+		</header>
+	{/if}
 	{@render children()}
 </main>
 
 <style>
-	.tool-main {
-		max-inline-size: var(--content-max-inline);
-		margin-inline: auto;
-		padding-block: var(--space-lg);
-		padding-inline: var(--space-md);
+	.tool-intro {
+		margin-block-end: var(--space-xl);
 	}
 </style>

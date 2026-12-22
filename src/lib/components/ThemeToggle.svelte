@@ -32,12 +32,13 @@
 	.theme-toggle {
 		position: relative;
 		display: inline-flex;
-		align-items: safe center;
+		flex-wrap: wrap;
+		max-inline-size: 100%;
 		gap: var(--space-xs);
 		padding: var(--space-xs);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		background-color: var(--color-surface);
+		background-color: var(--color-surface-muted);
 	}
 
 	.theme-radio {
@@ -53,43 +54,54 @@
 		display: inline-flex;
 		align-items: safe center;
 		justify-content: center;
-		min-block-size: 2rem;
+		min-block-size: var(--control-size-compact);
 		padding-block: var(--space-xs);
-		padding-inline: var(--space-sm);
+		padding-inline: clamp(var(--space-sm), 2vw, 0.75rem);
+		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
-		color: var(--color-text);
-		font-size: 0.875rem;
-		line-height: 1;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-medium);
+		line-height: var(--line-height-heading);
 		cursor: pointer;
 		user-select: none;
+		transition:
+			background-color var(--motion-fast),
+			border-color var(--motion-fast);
 	}
 
-	.theme-option:hover {
-		background-color: color-mix(in oklab, var(--color-text) 8%, transparent);
-	}
-
-	.theme-radio:checked + .theme-option {
-		background-color: var(--color-accent);
-		color: var(--color-accent-contrast);
-	}
-
-	.theme-radio:focus-visible + .theme-option {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
-	}
-
-	@media (pointer: coarse) {
-		.theme-option {
-			min-block-size: 2.75rem;
-			padding-inline: var(--space-md);
+	@media (hover: hover) {
+		.theme-option:hover {
+			background-color: var(--color-hover);
+			color: var(--color-text);
 		}
 	}
 
+	.theme-radio:checked + .theme-option {
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent);
+	}
+
+	.theme-option:active {
+		background-color: var(--color-active);
+	}
+
+	.theme-radio:focus-visible + .theme-option {
+		outline: var(--focus-ring);
+		outline-offset: var(--focus-offset);
+	}
+
 	@media (forced-colors: active) {
+		.theme-option {
+			border-color: Canvas;
+		}
+
 		.theme-radio:checked + .theme-option {
+			forced-color-adjust: none;
+			border-color: Highlight;
 			background-color: Highlight;
 			color: HighlightText;
-			outline: 1px solid Highlight;
 		}
 	}
 </style>

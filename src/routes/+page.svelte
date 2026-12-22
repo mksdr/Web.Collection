@@ -11,102 +11,85 @@
 
 <SiteHeader isHome />
 
-<main class="home-main">
+<main class="site-container page-main" id="main-content" tabindex="-1">
 	<h1>도구 모음</h1>
-	<p class="lead">{SITE_DESCRIPTION}</p>
+	<p class="page-description">{SITE_DESCRIPTION}</p>
 
 	{#if tools.length > 0}
 		<ul class="tool-grid" role="list">
 			{#each tools as tool (tool.slug)}
 				<li>
-					<article class="tool-card">
-						<h2>
-							<a class="tool-card-link" href={resolve(tool.path)}>{tool.title}</a>
-						</h2>
+					<a
+						class="tool-card surface-panel"
+						href={resolve(tool.path)}
+						aria-labelledby={`tool-${tool.slug}-title`}
+					>
+						<h2 id={`tool-${tool.slug}-title`}>{tool.title}</h2>
 						<p>{tool.description}</p>
-					</article>
+					</a>
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<p class="empty-state">아직 등록된 도구가 없습니다. 새 도구가 추가되면 이곳에 표시됩니다.</p>
+		<p class="empty-state surface-panel">아직 등록된 도구가 없습니다.</p>
 	{/if}
 </main>
 
 <style>
-	.home-main {
-		max-inline-size: var(--content-max-inline);
-		margin-inline: auto;
-		padding-block: var(--space-lg);
-		padding-inline: var(--space-md);
-	}
-
-	.lead {
-		margin-block-start: var(--space-sm);
-		color: var(--color-text-muted);
-	}
-
 	.tool-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 		gap: var(--space-md);
-		margin-block-start: var(--space-lg);
+		margin-block-start: var(--space-xl);
 		padding: 0;
 		list-style: none;
 	}
 
 	.tool-card {
 		position: relative;
-		container-type: inline-size;
-		block-size: 100%;
-		padding-block: var(--space-md);
-		padding-inline: var(--space-md);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		background-color: var(--color-surface);
-	}
-
-	.tool-card:has(.tool-card-link:hover) {
-		border-color: var(--color-accent);
-	}
-
-	.tool-card:has(.tool-card-link:focus-visible) {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
-	}
-
-	.tool-card-link {
-		color: inherit;
+		display: block;
+		min-block-size: 100%;
+		padding: var(--panel-padding);
+		color: var(--color-text);
 		text-decoration: none;
+		transition:
+			background-color var(--motion-fast),
+			border-color var(--motion-fast);
 	}
 
-	.tool-card-link:focus-visible {
-		outline: none;
+	@media (hover: hover) {
+		.tool-card:hover {
+			border-color: var(--color-accent);
+			background-color: var(--color-accent-soft);
+		}
 	}
 
-	.tool-card-link::after {
+	.tool-card::after {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset-block-start: calc(var(--panel-padding) + var(--space-xs));
+		inset-inline-end: var(--panel-padding);
+		inline-size: 0.6rem;
+		aspect-ratio: 1;
+		border-block-start: 2px solid var(--color-accent);
+		border-inline-end: 2px solid var(--color-accent);
+		rotate: 45deg;
 	}
 
 	.tool-card h2 {
-		font-size: 1.125rem;
+		padding-inline-end: var(--space-lg);
 	}
 
 	.tool-card p {
 		margin-block-start: var(--space-sm);
 		color: var(--color-text-muted);
-		font-size: 0.9375rem;
+		font-size: var(--text-sm);
 	}
 
 	.empty-state {
-		margin-block-start: var(--space-lg);
-		padding-block: var(--space-lg);
-		padding-inline: var(--space-md);
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-md);
-		background-color: var(--color-surface);
+		margin-block-start: var(--space-xl);
+		padding: var(--panel-padding);
+		border-style: dashed;
 		color: var(--color-text-muted);
 	}
 </style>

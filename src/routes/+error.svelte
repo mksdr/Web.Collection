@@ -19,58 +19,23 @@
 
 <SiteHeader />
 
-<main class="error-main">
+<main class="site-container page-main" id="main-content" tabindex="-1">
 	<p class="status-code">{page.status}</p>
 	<h1>{heading}</h1>
-	<p class="error-message">{message}</p>
+	<p class="page-description">{message}</p>
 	<p class="actions">
-		<a class="home-link" href={resolve('/')}>홈으로 돌아가기</a>
+		<a class="button" href={resolve('/')}>홈으로 돌아가기</a>
 	</p>
 </main>
 
 <style>
-	.error-main {
-		max-inline-size: var(--content-max-inline);
-		margin-inline: auto;
-		padding-block: var(--space-lg);
-		padding-inline: var(--space-md);
-	}
-
 	.status-code {
-		margin-block-start: 0;
-		color: var(--color-text-muted);
-		font-size: 0.875rem;
-		font-weight: 600;
-	}
-
-	.error-main h1 {
-		margin-block-start: var(--space-xs);
-	}
-
-	.error-message {
-		margin-block-start: var(--space-sm);
-		color: var(--color-text-muted);
+		margin-block: 0 var(--space-sm);
+		color: var(--color-accent);
+		font: var(--weight-medium) var(--text-sm) / var(--line-height-body) var(--font-mono);
 	}
 
 	.actions {
-		margin-block-start: var(--space-lg);
-	}
-
-	.home-link {
-		display: inline-flex;
-		align-items: safe center;
-		min-block-size: 2.5rem;
-		padding-block: var(--space-sm);
-		padding-inline: var(--space-md);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background-color: var(--color-surface);
-		color: var(--color-text);
-		text-decoration: none;
-	}
-
-	.home-link:hover {
-		border-color: var(--color-accent);
-		color: var(--color-accent);
+		margin-block-start: var(--space-xl);
 	}
 </style>

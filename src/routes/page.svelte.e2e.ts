@@ -19,6 +19,7 @@ test('renders Korean home catalog with QR generator card and navigates to /qr', 
 });
 
 test('supports 3-state theme switcher with persistence across reloads', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('/');
 
 	const metaColorScheme = page.locator('meta[name="color-scheme"]');
@@ -27,6 +28,7 @@ test('supports 3-state theme switcher with persistence across reloads', async ({
 	const darkRadio = page.getByRole('radio', { name: '다크', exact: true });
 
 	await expect(systemRadio).toBeChecked();
+	await expect(systemRadio).toHaveAccessibleName('시스템 (현재 다크)');
 	await expect(metaColorScheme).toHaveAttribute('content', 'light dark');
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('wc:site:theme'))).toBeNull();
 
@@ -39,7 +41,8 @@ test('supports 3-state theme switcher with persistence across reloads', async ({
 	await expect(darkRadio).toBeChecked();
 	await expect(metaColorScheme).toHaveAttribute('content', 'dark');
 
-	await page.locator('label', { hasText: /^라이트$/ }).click();
+	await darkRadio.focus();
+	await page.keyboard.press('ArrowLeft');
 	await expect(lightRadio).toBeChecked();
 	await expect(metaColorScheme).toHaveAttribute('content', 'light');
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('wc:site:theme'))).toBe('light');
@@ -48,6 +51,16 @@ test('supports 3-state theme switcher with persistence across reloads', async ({
 	await expect(systemRadio).toBeChecked();
 	await expect(metaColorScheme).toHaveAttribute('content', 'light dark');
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('wc:site:theme'))).toBeNull();
+});
+
+test('lets keyboard users skip the common header on the tool page', async ({ page }) => {
+	await page.goto('/qr');
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: '본문으로 건너뛰기' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('main')).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('tab', { name: 'URL / 텍스트' })).toBeFocused();
 });
 
 test('renders Korean 404 page and navigates back home', async ({ page }) => {
