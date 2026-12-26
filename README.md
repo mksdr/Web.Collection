@@ -1,6 +1,8 @@
 # Web.Collection
 
-브라우저에서 바로 실행되는 클라이언트 우선(Client-side first) 웹 도구 모음입니다.
+브라우저에서 바로 실행하는 웹 앱 모음입니다. 유틸리티, 개발 도구, 게임, 시뮬레이션, 실험을 같은 구조로 추가할 수 있습니다.
+
+홈에서 카테고리를 선택하고 이름, 설명, 태그 등으로 앱을 검색할 수 있습니다. 검색어와 선택한 카테고리는 외부로 전송하거나 URL과 브라우저 저장소에 기록하지 않습니다.
 
 별도의 백엔드나 사용자 데이터 수집 없이 정적 웹사이트로 배포할 수 있으며, 각 도구를 독립된 폴더 단위로 수평 확장할 수 있도록 설계했습니다.
 
@@ -78,7 +80,9 @@ npm run dev
 │   └── routes/
 │       ├── +layout.ts            # 전역 prerender = true 설정
 │       ├── +layout.svelte        # 최소 루트 레이아웃(전역 CSS·파비콘)
-│       ├── +page.svelte          # 홈 카탈로그
+│       ├── +page.svelte          # 홈 화면
+│       ├── Catalog.svelte        # 검색, 필터, 결과 목록과 빈 상태
+│       ├── AppCard.svelte        # 반응형 앱 카드
 │       ├── +error.svelte         # 404 및 오류 안내 페이지
 │       └── (tools)/
 │           ├── +layout.svelte    # 도구 공통 셸 및 메타데이터 자동 주입
@@ -90,31 +94,38 @@ npm run dev
 └── AGENTS.md                     # 에이전트 작업 지침
 ```
 
-## 새 도구 추가하기
+## 새 앱 추가하기
 
-각 도구는 `src/routes/(tools)/<slug>/` 아래에 독립 폴더로 추가합니다. 슬러그는 kebab-case를 사용하며 URL은 `/<slug>`로 연결됩니다.
+각 앱은 `src/routes/(tools)/<slug>/` 아래에 독립 폴더로 추가합니다. 슬러그는 kebab-case를 사용하며 URL은 `/<slug>`로 연결됩니다.
 
-1. `src/routes/(tools)/<slug>/meta.ts`에 도구 메타데이터를 정의합니다.
-
-   ```ts
-   import type { ToolMeta } from '#lib/catalog.ts';
-
-   export const meta: ToolMeta = {
-   	title: '도구 이름',
-   	description: '도구에 대한 한 줄 설명'
-   };
-   ```
-
-2. 같은 폴더에 `+page.svelte`와 도구 전용 컴포넌트·로직·테스트를 함께 배치합니다.
-3. 별도의 중앙 등록 없이 홈 카탈로그와 페이지 `<title>`·`<meta name="description">`에 자동 반영됩니다.
+1. `src/routes/(tools)/<slug>/meta.ts`에 메타데이터를 정의합니다. 제목과 설명만 필수입니다.
+2. 같은 폴더에 `+page.svelte`와 앱 전용 컴포넌트·로직·테스트를 함께 배치합니다.
+3. 중앙 등록 없이 카테고리 필터, 홈 카드와 페이지 `<title>`·`<meta name="description">`에 자동 반영됩니다.
 4. 변경 후 `npm run verify`로 정합성과 테스트를 확인합니다.
 
-의존성 경계, 브라우저 저장소 키 네임스페이스, 스타일 규칙 등 자세한 기준은 [DEVELOPMENT.md](./DEVELOPMENT.md)를 참고하세요.
+[QR 코드 생성기](<./src/routes/(tools)/qr/meta.ts>)는 다음과 같이 메타데이터를 정의합니다.
+
+```ts
+import type { ToolMeta } from '#lib/catalog.ts';
+import { qrIcon } from './icon.ts';
+
+export const meta: ToolMeta = {
+	title: 'QR 코드 생성기',
+	description: '링크, Wi-Fi, 연락처를 QR 코드로 만들고 스캔 가능 여부를 확인하세요.',
+	category: '유틸리티',
+	tags: ['URL', 'vCard', 'PNG', 'SVG'],
+	icon: qrIcon,
+	status: 'stable'
+};
+```
+
+메타데이터 기본값, 검색 규칙, 의존성 경계, 브라우저 저장소 키 네임스페이스, 스타일 규칙 등 자세한 기준은 [DEVELOPMENT.md](./DEVELOPMENT.md)를 참고하세요.
 
 ## 관련 문서
 
 - [프로젝트 원칙 (MANIFESTO.md)](./MANIFESTO.md)
 - [개발 안내서 (DEVELOPMENT.md)](./DEVELOPMENT.md)
+- [디자인 시스템 (DESIGN.md)](./DESIGN.md)
 - [작업 지침 (AGENTS.md)](./AGENTS.md)
 
 ## 라이선스
