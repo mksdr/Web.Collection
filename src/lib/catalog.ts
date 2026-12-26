@@ -1,16 +1,26 @@
 import type { Path } from '$app/types';
 
 export const SITE_NAME = 'Web.Collection';
-export const SITE_DESCRIPTION = '브라우저에서 바로 실행되는 클라이언트 우선 웹 도구 모음';
+export const SITE_DESCRIPTION = '브라우저에서 바로 실행하는 웹 앱 모음';
+
+export type ToolStatus = 'stable' | 'beta' | 'experimental';
 
 export interface ToolMeta {
 	title: string;
 	description: string;
+	category?: string;
+	tags?: readonly string[];
+	/** 32 × 32 viewBox에서 evenodd 방식으로 채우는 SVG path의 d 값 */
+	icon?: string;
+	status?: ToolStatus;
 }
 
 export interface ToolEntry extends ToolMeta {
 	slug: string;
 	path: Path;
+	category: string;
+	tags: readonly string[];
+	status: ToolStatus;
 }
 
 export interface ToolMetaModule {
@@ -52,17 +62,65 @@ export function buildCatalog(modules: Record<string, ToolMetaModule>): readonly 
 			throw new Error(`도구 메타데이터에 title과 description이 필요합니다: ${modulePath}`);
 		}
 
+		const category = (mod.meta?.category ?? '기타').trim().normalize();
+		if (!category || category === '전체') {
+			throw new Error(`유효하지 않은 카테고리입니다: ${modulePath}`);
+		}
+
+		const tags = mod.meta?.tags ?? [];
+		if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) {
+			throw new Error(`태그는 비어 있지 않은 문자열 배열이어야 합니다: ${modulePath}`);
+		}
+
+		const icon = mod.meta?.icon?.trim();
+		if (icon !== undefined && !/^[Mm]/.test(icon)) {
+			throw new Error(`아이콘은 SVG 경로여야 합니다: ${modulePath}`);
+		}
+
+		const status = mod.meta?.status ?? 'stable';
+		if (!['stable', 'beta', 'experimental'].includes(status)) {
+			throw new Error(`유효하지 않은 개발 상태입니다: ${modulePath}`);
+		}
+
 		seenSlugs.add(slug);
 		entries.push({
 			slug,
 			path: slug as Path,
 			title,
-			description
+			description,
+			category,
+			tags: [...new Set(tags.map((tag: string) => tag.trim().normalize()))],
+			status,
+			icon
 		});
 	}
 
 	entries.sort((a, b) => a.title.localeCompare(b.title, 'ko') || a.slug.localeCompare(b.slug));
 	return entries;
+}
+
+export function getCategories(entries: readonly ToolEntry[]): string[] {
+	return [...new Set(entries.map((entry) => entry.category))].sort((a, b) =>
+		a.localeCompare(b, 'ko')
+	);
+}
+
+function searchKey(value: string): string {
+	return value.normalize('NFKC').toLowerCase().replace(/[\s-]/g, '');
+}
+
+export function filterTools(entries: readonly ToolEntry[], query: string, category: string) {
+	const terms = query.trim().split(/\s+/).map(searchKey).filter(Boolean);
+
+	return entries.filter((entry) => {
+		if (category && entry.category !== category) return false;
+		if (!terms.length) return true;
+
+		const fields = [entry.title, entry.description, entry.slug, entry.category, ...entry.tags].map(
+			searchKey
+		);
+		return terms.every((term) => fields.some((field) => field.includes(term)));
+	});
 }
 
 const metaModules = import.meta.glob<ToolMetaModule>('../routes/[(]tools[)]/*/meta.ts', {

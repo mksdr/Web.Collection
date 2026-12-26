@@ -40,7 +40,7 @@
 		flex-wrap: wrap;
 		align-items: safe center;
 		justify-content: space-between;
-		gap: var(--space-sm) var(--space-lg);
+		gap: var(--space-sm);
 		padding-block: var(--space-sm);
 	}
 
@@ -76,6 +76,17 @@
 		border-block-end-width: 3px;
 		border-inline-start-width: 3px;
 		border-radius: 2px;
+	}
+
+	@media (max-width: 22rem) {
+		.site-brand {
+			gap: var(--space-xs);
+			font-size: var(--text-sm);
+		}
+
+		.brand-mark {
+			inline-size: 1.5rem;
+		}
 	}
 
 	@media (hover: hover) {

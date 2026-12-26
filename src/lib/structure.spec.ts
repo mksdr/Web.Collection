@@ -120,20 +120,24 @@ describe('catalog', () => {
 			}
 		});
 
+		const defaults = { category: '기타', tags: [], status: 'stable' };
 		expect(catalog).toEqual([
 			{
+				...defaults,
 				slug: 'alpha-note',
 				path: 'alpha-note',
 				title: 'JSON 포맷터',
 				description: '동일 제목 정렬 타이브레이크 확인'
 			},
 			{
+				...defaults,
 				slug: 'json-fmt',
 				path: 'json-fmt',
 				title: 'JSON 포맷터',
 				description: 'JSON을 보기 좋게 정렬합니다.'
 			},
 			{
+				...defaults,
 				slug: 'uuid-gen',
 				path: 'uuid-gen',
 				title: 'UUID 생성기',
